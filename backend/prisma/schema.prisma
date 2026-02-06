@@ -1,0 +1,60 @@
+// ──────────────────────────────────────────────
+// Prisma Schema — SecureTask Database Design
+// ──────────────────────────────────────────────
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Supported user roles for RBAC
+enum Role {
+  user
+  admin
+}
+
+/// Supported task statuses
+enum TaskStatus {
+  pending
+  in_progress
+  completed
+}
+
+/// Users table — stores credentials and role information
+model User {
+  id        String   @id @default(uuid())
+  name      String   @db.VarChar(100)
+  email     String   @unique @db.VarChar(255)
+  password  String   @db.VarChar(255)
+  role      Role     @default(user)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  tasks Task[]
+
+  @@index([email])
+  @@map("users")
+}
+
+/// Tasks table — CRUD entity owned by users
+model Task {
+  id          String     @id @default(uuid())
+  title       String     @db.VarChar(200)
+  description String?    @db.Text
+  status      TaskStatus @default(pending)
+  userId      String     @map("user_id")
+  createdAt   DateTime   @default(now()) @map("created_at")
+  updatedAt   DateTime   @updatedAt @map("updated_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+  @@map("tasks")
+}
